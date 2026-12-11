@@ -9,7 +9,9 @@ import com.example.model.EngineStatus
 import com.example.model.OutputMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +21,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Shared runtime coordinator keeping DSP state, device-awareness auto-apply,
- * DataStore persistence, and AudioBoostService notification actions synchronized.
+ * debounced DataStore persistence, and AudioBoostService notification actions synchronized.
  */
 class ClearBoostRuntime private constructor(context: Context) {
 
@@ -35,6 +37,13 @@ class ClearBoostRuntime private constructor(context: Context) {
 
     private val _manualOutputOverride = MutableStateFlow<OutputMode?>(null)
     val manualOutputOverride: StateFlow<OutputMode?> = _manualOutputOverride.asStateFlow()
+
+    private val _previewProfileId = MutableStateFlow<String?>(null)
+    val previewProfileId: StateFlow<String?> = _previewProfileId.asStateFlow()
+
+    // Instant in-memory slider boost state so dragging feels 0-latency without disk I/O jank
+    private val _liveBoostOverride = MutableStateFlow<Pair<String, Int>?>(null)
+    val liveBoostOverride: StateFlow<Pair<String, Int>?> = _liveBoostOverride.asStateFlow()
 
     private val _engineStatus = MutableStateFlow(EngineStatus.STANDBY)
     val engineStatus: StateFlow<EngineStatus> = _engineStatus.asStateFlow()
@@ -55,41 +64,54 @@ class ClearBoostRuntime private constructor(context: Context) {
     val currentComputedProfile: StateFlow<ComputedDspProfile> = _currentComputedProfile.asStateFlow()
 
     private var lastHandledDeviceId: String? = null
+    private var suppressedAutoApplyDeviceId: String? = null
+    private var sliderPersistJob: Job? = null
 
     init {
         deviceMonitor.start()
 
         scope.launch {
             combine(
-                deviceMonitor.snapshot,
-                repository.stateFlow,
-                _manualOutputOverride
-            ) { hardware, stored, manualOverride ->
-                Triple(hardware, stored, manualOverride)
-            }.collect { (hardware, stored, manualOverride) ->
+                combine(
+                    deviceMonitor.snapshot,
+                    repository.stateFlow,
+                    _manualOutputOverride
+                ) { hardware, stored, manualOverride ->
+                    Triple(hardware, stored, manualOverride)
+                },
+                _previewProfileId,
+                _liveBoostOverride
+            ) { (hardware, stored, manualOverride), previewId, liveBoost ->
                 val detectedDevice = hardware.activeDevice
 
                 // Handle automatic device-change detection & per-device profile auto-apply
                 if (detectedDevice.deviceId != lastHandledDeviceId) {
                     val previousDeviceId = lastHandledDeviceId
                     lastHandledDeviceId = detectedDevice.deviceId
+                    _liveBoostOverride.value = null
 
-                    // Clear manual override when physical hardware changes
-                    if (previousDeviceId != null && manualOverride != null) {
+                    if (previousDeviceId != null) {
                         _manualOutputOverride.value = null
+                        _previewProfileId.value = null
                     }
 
                     val existingProfile = stored.profiles[detectedDevice.deviceId]
                     if (existingProfile == null) {
+                        suppressedAutoApplyDeviceId = null
                         val initialProfile = DeviceAudioProfile.defaultFor(detectedDevice)
                         repository.saveProfile(initialProfile)
                         if (previousDeviceId != null) {
                             _autoAppliedBanner.value =
                                 "New device profile saved for ${detectedDevice.displayName}"
                         }
-                    } else if (existingProfile.autoApplyEnabled && previousDeviceId != null) {
-                        _autoAppliedBanner.value =
-                            "Auto-applied ${existingProfile.deviceName}: +${existingProfile.boostPercent}% · ${existingProfile.preset.label}"
+                    } else if (existingProfile.autoApplyEnabled) {
+                        suppressedAutoApplyDeviceId = null
+                        if (previousDeviceId != null) {
+                            _autoAppliedBanner.value =
+                                "Auto-applied ${existingProfile.deviceName}: +${existingProfile.boostPercent}% · ${existingProfile.preset.label}"
+                        }
+                    } else {
+                        suppressedAutoApplyDeviceId = detectedDevice.deviceId
                     }
                     repository.setLastActiveDeviceId(detectedDevice.deviceId)
                 }
@@ -97,7 +119,9 @@ class ClearBoostRuntime private constructor(context: Context) {
                 val activeProfile = resolveEffectiveProfile(
                     detectedDevice = detectedDevice,
                     manualOverride = _manualOutputOverride.value,
-                    storedProfiles = stored.profiles
+                    previewProfileId = previewId,
+                    storedProfiles = stored.profiles,
+                    liveBoostOverride = liveBoost
                 )
 
                 val computed = DspParameterCalculator.calculate(
@@ -110,33 +134,96 @@ class ClearBoostRuntime private constructor(context: Context) {
                 )
                 _currentComputedProfile.value = computed
                 _engineStatus.value = dspEngine.applyProfile(computed)
-            }
+            }.collect {}
         }
     }
 
     fun resolveEffectiveProfile(
         detectedDevice: ConnectedAudioDevice,
         manualOverride: OutputMode?,
-        storedProfiles: Map<String, DeviceAudioProfile>
+        previewProfileId: String? = _previewProfileId.value,
+        storedProfiles: Map<String, DeviceAudioProfile>,
+        liveBoostOverride: Pair<String, Int>? = _liveBoostOverride.value
     ): DeviceAudioProfile {
-        if (manualOverride != null && manualOverride != detectedDevice.outputMode) {
-            val modeProfileKey = virtualDeviceIdForMode(manualOverride)
-            return storedProfiles[modeProfileKey] ?: DeviceAudioProfile.defaultFor(
-                ConnectedAudioDevice(
-                    deviceId = modeProfileKey,
-                    displayName = manualOverride.label,
-                    outputMode = manualOverride,
-                    isHardwareDetected = false
+        val baseProfile = when {
+            previewProfileId != null && storedProfiles[previewProfileId] != null -> {
+                storedProfiles.getValue(previewProfileId)
+            }
+            manualOverride != null && manualOverride != detectedDevice.outputMode -> {
+                val modeProfileKey = virtualDeviceIdForMode(manualOverride)
+                storedProfiles[modeProfileKey] ?: DeviceAudioProfile.defaultFor(
+                    ConnectedAudioDevice(
+                        deviceId = modeProfileKey,
+                        displayName = manualOverride.label,
+                        outputMode = manualOverride,
+                        isHardwareDetected = false
+                    )
                 )
-            )
+            }
+            suppressedAutoApplyDeviceId == detectedDevice.deviceId -> {
+                val saved = storedProfiles[detectedDevice.deviceId]
+                DeviceAudioProfile.defaultFor(detectedDevice).copy(
+                    autoApplyEnabled = saved?.autoApplyEnabled ?: false
+                )
+            }
+            else -> {
+                storedProfiles[detectedDevice.deviceId]
+                    ?: DeviceAudioProfile.defaultFor(detectedDevice)
+            }
         }
-        return storedProfiles[detectedDevice.deviceId]
-            ?: DeviceAudioProfile.defaultFor(detectedDevice)
+
+        return if (liveBoostOverride != null && liveBoostOverride.first == baseProfile.deviceId) {
+            val max = if (baseProfile.cautionModeUnlocked) {
+                DeviceAudioProfile.CAUTION_BOOST_MAX
+            } else {
+                DeviceAudioProfile.SAFE_BOOST_MAX
+            }
+            baseProfile.copy(boostPercent = liveBoostOverride.second.coerceIn(0, max))
+        } else {
+            baseProfile
+        }
+    }
+
+    fun updateBoostLive(profile: DeviceAudioProfile, percent: Int) {
+        val max = if (profile.cautionModeUnlocked) {
+            DeviceAudioProfile.CAUTION_BOOST_MAX
+        } else {
+            DeviceAudioProfile.SAFE_BOOST_MAX
+        }
+        val clamped = percent.coerceIn(0, max)
+        suppressedAutoApplyDeviceId = null
+        _liveBoostOverride.value = profile.deviceId to clamped
+
+        sliderPersistJob?.cancel()
+        sliderPersistJob = scope.launch {
+            delay(120L)
+            repository.saveProfile(profile.copy(boostPercent = clamped))
+            _liveBoostOverride.value = null
+        }
     }
 
     fun setManualOutputOverride(mode: OutputMode?) {
+        _previewProfileId.value = null
         val hardwareMode = deviceMonitor.snapshot.value.activeDevice.outputMode
         _manualOutputOverride.value = if (mode == hardwareMode) null else mode
+    }
+
+    fun previewSavedProfile(profile: DeviceAudioProfile) {
+        val detectedId = deviceMonitor.snapshot.value.activeDevice.deviceId
+        if (profile.deviceId == detectedId) {
+            suppressedAutoApplyDeviceId = null
+            _manualOutputOverride.value = null
+            _previewProfileId.value = null
+        } else {
+            _manualOutputOverride.value = profile.outputMode
+            _previewProfileId.value = profile.deviceId
+        }
+    }
+
+    fun clearSuppressionIfMatching(deviceId: String) {
+        if (suppressedAutoApplyDeviceId == deviceId) {
+            suppressedAutoApplyDeviceId = null
+        }
     }
 
     fun dismissAutoAppliedBanner() {
@@ -153,9 +240,17 @@ class ClearBoostRuntime private constructor(context: Context) {
     }
 
     suspend fun resetToSafe() {
+        sliderPersistJob?.cancel()
+        _liveBoostOverride.value = null
         val stored = repository.stateFlow.first()
         val detected = deviceMonitor.snapshot.value.activeDevice
-        val current = resolveEffectiveProfile(detected, _manualOutputOverride.value, stored.profiles)
+        val current = resolveEffectiveProfile(
+            detectedDevice = detected,
+            manualOverride = _manualOutputOverride.value,
+            previewProfileId = _previewProfileId.value,
+            storedProfiles = stored.profiles,
+            liveBoostOverride = null
+        )
         val safeProfile = current.copy(
             boostPercent = DeviceAudioProfile.DEFAULT_SAFE_BOOST,
             cautionModeUnlocked = false,

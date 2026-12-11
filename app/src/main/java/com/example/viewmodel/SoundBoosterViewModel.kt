@@ -10,7 +10,6 @@ import com.example.model.AudioPreset
 import com.example.model.ConnectedAudioDevice
 import com.example.model.DeviceAudioProfile
 import com.example.model.DspMeterState
-import com.example.model.EngineStatus
 import com.example.model.OutputMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,17 +53,27 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
     private data class CoreSnapshot(
         val hardware: com.example.audio.HardwareAudioSnapshot,
         val stored: com.example.data.StoredAppState,
-        val manualOverride: OutputMode?
+        val manualOverride: OutputMode?,
+        val previewProfileId: String?,
+        val liveBoostOverride: Pair<String, Int>?
     )
 
-    val uiState: StateFlow<SoundBoosterUiState> = combine(
+    private val coreFlow = combine(
         combine(
             runtime.deviceMonitor.snapshot,
             runtime.repository.stateFlow,
             runtime.manualOutputOverride
         ) { hardware, stored, manualOverride ->
-            CoreSnapshot(hardware, stored, manualOverride)
+            Triple(hardware, stored, manualOverride)
         },
+        runtime.previewProfileId,
+        runtime.liveBoostOverride
+    ) { (hardware, stored, manualOverride), previewId, liveBoost ->
+        CoreSnapshot(hardware, stored, manualOverride, previewId, liveBoost)
+    }
+
+    val uiState: StateFlow<SoundBoosterUiState> = combine(
+        coreFlow,
         runtime.currentComputedProfile,
         runtime.autoAppliedBanner,
         meterFlow
@@ -72,7 +81,9 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
         val activeProfile = runtime.resolveEffectiveProfile(
             detectedDevice = core.hardware.activeDevice,
             manualOverride = core.manualOverride,
-            storedProfiles = core.stored.profiles
+            previewProfileId = core.previewProfileId,
+            storedProfiles = core.stored.profiles,
+            liveBoostOverride = core.liveBoostOverride
         )
 
         SoundBoosterUiState(
@@ -80,7 +91,7 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
             activeDevice = core.hardware.activeDevice,
             connectedDevices = core.hardware.connectedDevices,
             effectiveOutputMode = activeProfile.outputMode,
-            isManualModeOverride = core.manualOverride != null,
+            isManualModeOverride = core.manualOverride != null || core.previewProfileId != null,
             activeProfile = activeProfile,
             savedProfiles = core.stored.profiles.values.sortedByDescending { it.updatedAtMillis },
             computedDsp = computed,
@@ -112,13 +123,11 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
                         runtime.calibrationPlayer.rawRmsAmplitude.value.coerceAtLeast(0.08f)
                     }
                     hardware.isMediaPlaying -> {
-                        // Derive realistic envelope modulated by current media volume ratio
                         phase += 0.35
                         val dynamicSwing = 0.62f + 0.25f * abs(sin(phase)).toFloat()
                         (hardware.mediaVolumeRatio * 0.48f * dynamicSwing).coerceIn(0.04f, 0.72f)
                     }
                     else -> {
-                        // Subtle idle noise floor check (lower when Hiss Reduction is active)
                         if (computed.noiseReductionActive) 0.0025f else 0.006f
                     }
                 }
@@ -126,7 +135,6 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
                 val (inputDb, outputPeakDb, gainReductionDb) =
                     DspParameterCalculator.computeMeterReading(rawAmplitude, computed)
 
-                val limiterThreshold = computed.limiter.thresholdDb
                 val limiterEngaged = computed.enabled && gainReductionDb > 0.15f
                 val headroomDb = (0f - outputPeakDb).coerceAtLeast(0f)
 
@@ -153,21 +161,13 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun onBoostPercentChanged(percent: Int) {
-        viewModelScope.launch {
-            val current = uiState.value.activeProfile
-            val max = if (current.cautionModeUnlocked) {
-                DeviceAudioProfile.CAUTION_BOOST_MAX
-            } else {
-                DeviceAudioProfile.SAFE_BOOST_MAX
-            }
-            val updated = current.copy(boostPercent = percent.coerceIn(0, max))
-            runtime.repository.saveProfile(updated)
-        }
+        runtime.updateBoostLive(uiState.value.activeProfile, percent)
     }
 
     fun onCautionModeChanged(unlocked: Boolean) {
         viewModelScope.launch {
             val current = uiState.value.activeProfile
+            runtime.clearSuppressionIfMatching(current.deviceId)
             val clampedBoost = if (!unlocked) {
                 current.boostPercent.coerceAtMost(DeviceAudioProfile.SAFE_BOOST_MAX)
             } else {
@@ -184,6 +184,7 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
     fun onPresetSelected(preset: AudioPreset) {
         viewModelScope.launch {
             val current = uiState.value.activeProfile
+            runtime.clearSuppressionIfMatching(current.deviceId)
             runtime.repository.saveProfile(current.copy(preset = preset))
         }
     }
@@ -191,6 +192,7 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
     fun onNoiseReductionChanged(enabled: Boolean) {
         viewModelScope.launch {
             val current = uiState.value.activeProfile
+            runtime.clearSuppressionIfMatching(current.deviceId)
             runtime.repository.saveProfile(current.copy(noiseReductionEnabled = enabled))
         }
     }
@@ -213,22 +215,15 @@ class SoundBoosterViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             val stored = runtime.repository.stateFlow.first()
             val target = stored.profiles[deviceId] ?: return@launch
+            if (enabled) {
+                runtime.clearSuppressionIfMatching(deviceId)
+            }
             runtime.repository.saveProfile(target.copy(autoApplyEnabled = enabled))
         }
     }
 
     fun onApplySavedProfile(profile: DeviceAudioProfile) {
-        viewModelScope.launch {
-            runtime.setManualOutputOverride(profile.outputMode)
-            val targetId = ClearBoostRuntime.virtualDeviceIdForMode(profile.outputMode)
-            val hardwareDevice = runtime.deviceMonitor.snapshot.value.activeDevice
-            val saveTarget = if (hardwareDevice.deviceId == profile.deviceId) {
-                profile
-            } else {
-                profile.copy(deviceId = targetId)
-            }
-            runtime.repository.saveProfile(saveTarget)
-        }
+        runtime.previewSavedProfile(profile)
     }
 
     fun onDeleteSavedProfile(deviceId: String) {

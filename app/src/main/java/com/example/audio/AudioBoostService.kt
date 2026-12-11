@@ -149,7 +149,7 @@ class AudioBoostService : Service() {
 
         val modeSuffix = if (cautionMode) " · Caution Limiter" else " · Safe Mode"
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_clearboost)
             .setContentTitle("ClearBoost Active (+$boostPercent%)")
             .setContentText("$deviceName · $presetLabel$modeSuffix")
             .setOngoing(true)
