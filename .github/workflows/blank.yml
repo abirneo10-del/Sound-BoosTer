@@ -33,20 +33,58 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Restore debug keystore for Gradle signing
+      - name: Set up Android SDK and accept licenses
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses for compileSdk 36.1
         run: |
-          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$SDK_ROOT/licenses"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Ensure debug keystore exists for debugConfig signing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant Gradle wrapper execute permission
-        run: chmod +x gradlew
+        with:
+          gradle-version: '9.3.1'
 
       - name: Run DSP unit tests
-        run: ./gradlew :app:testDebugUnitTest --tests com.example.ExampleUnitTest
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew :app:testDebugUnitTest --tests com.example.ExampleUnitTest --no-daemon
+          else
+            gradle :app:testDebugUnitTest --tests com.example.ExampleUnitTest --no-daemon
+          fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleDebug --no-daemon
+          else
+            gradle :app:assembleDebug --no-daemon
+          fi
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearboost-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
