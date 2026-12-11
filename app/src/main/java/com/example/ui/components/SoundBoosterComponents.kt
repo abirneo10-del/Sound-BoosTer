@@ -19,16 +19,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.Hearing
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.rounded.BluetoothAudio
@@ -41,17 +37,15 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -71,7 +66,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -90,11 +84,10 @@ import com.example.ui.theme.CyanGlow
 import com.example.ui.theme.CyanSafe
 import com.example.ui.theme.CyanSafeDim
 import com.example.ui.theme.EmeraldClean
-import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.GlassSpecularBright
 import com.example.ui.theme.SkyDetail
 import com.example.ui.theme.StudioBorder
 import com.example.ui.theme.StudioObsidian
-import com.example.ui.theme.StudioSurface
 import com.example.ui.theme.StudioSurfaceElevated
 import com.example.ui.theme.StudioSurfaceHighlight
 import com.example.ui.theme.TextMuted
@@ -125,13 +118,10 @@ fun StudioHeaderBar(
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (boostEnabled) CyanSafeDim else StudioSurfaceElevated,
-                    border = BorderStroke(
-                        1.dp,
-                        if (boostEnabled) CyanSafe.copy(alpha = 0.5f) else StudioBorder
-                    )
+                LiquidGlassPill(
+                    selected = boostEnabled,
+                    accentColor = CyanSafe,
+                    cornerRadius = 9.dp
                 ) {
                     Text(
                         text = if (boostEnabled) "LIVE DSP" else "STANDBY",
@@ -155,54 +145,58 @@ fun StudioHeaderBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
+            LiquidGlassPill(
                 onClick = onOpenDevices,
+                accentColor = CyanSafe,
+                cornerRadius = 14.dp,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .testTag("open_devices_button"),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, StudioBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = StudioSurfaceElevated,
-                    contentColor = TextPrimary
-                )
+                    .testTag("open_devices_button")
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Devices,
-                    contentDescription = "Saved audio devices",
-                    modifier = Modifier.size(16.dp),
-                    tint = CyanSafe
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = savedDeviceCount.toString(),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Devices,
+                        contentDescription = "Saved audio devices",
+                        modifier = Modifier.size(16.dp),
+                        tint = CyanGlow
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = savedDeviceCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextPrimary
+                    )
+                }
             }
 
-            OutlinedButton(
+            LiquidGlassPill(
                 onClick = onResetSafe,
+                accentColor = AmberCaution,
+                cornerRadius = 14.dp,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .testTag("reset_safe_button"),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, StudioBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = StudioSurfaceElevated,
-                    contentColor = TextPrimary
-                )
+                    .testTag("reset_safe_button")
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.RestartAlt,
-                    contentDescription = stringResource(R.string.reset_safe),
-                    modifier = Modifier.size(16.dp),
-                    tint = AmberCaution
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Safe",
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.RestartAlt,
+                        contentDescription = stringResource(R.string.reset_safe),
+                        modifier = Modifier.size(16.dp),
+                        tint = AmberCaution
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Safe",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextPrimary
+                    )
+                }
             }
         }
     }
@@ -219,122 +213,148 @@ fun MasterBoostHeroCard(
     val isCautionBoost = activeProfile.boostPercent > DeviceAudioProfile.SAFE_BOOST_MAX
     val accentColor by animateColorAsState(
         targetValue = when {
-            !boostEnabled -> TextMuted
+            !boostEnabled -> SkyDetail.copy(alpha = 0.7f)
             isCautionBoost -> AmberCaution
             else -> CyanSafe
         },
         label = "masterAccentColor"
     )
-    val glowAlpha by animateFloatAsState(
-        targetValue = if (boostEnabled) 0.22f else 0.04f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "heroGlowAlpha"
-    )
 
-    Surface(
+    LiquidGlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (boostEnabled) accentColor.copy(alpha = 0.55f) else StudioBorder
-        )
+        accentTint = if (boostEnabled) accentColor else null,
+        accentStrength = if (boostEnabled) 0.22f else 0.06f
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = glowAlpha),
-                            Color.Transparent
-                        ),
-                        center = Offset(220f, 120f),
-                        radius = 520f
-                    )
-                )
-                .padding(20.dp)
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (boostEnabled) accentColor else TextMuted)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (boostEnabled) {
-                                stringResource(R.string.boost_active)
-                            } else {
-                                stringResource(R.string.boost_bypassed)
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (boostEnabled) accentColor else TextSecondary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "+${activeProfile.boostPercent}%",
-                            style = MaterialTheme.typography.displayLarge,
-                            color = if (boostEnabled) TextPrimary else TextSecondary
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = String.format(Locale.US, "+%.1f dB", computedDsp.inputGainDb),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = accentColor,
-                            modifier = Modifier.padding(bottom = 10.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(if (boostEnabled) accentColor else TextMuted)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${activeProfile.deviceName} · ${activeProfile.preset.label}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = if (boostEnabled) {
+                            stringResource(R.string.boost_active)
+                        } else {
+                            stringResource(R.string.boost_bypassed)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (boostEnabled) accentColor else TextSecondary
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Surface(
-                    onClick = { onToggleBoost(!boostEnabled) },
-                    modifier = Modifier
-                        .size(76.dp)
-                        .minimumInteractiveComponentSize()
-                        .testTag("master_boost_toggle"),
-                    shape = CircleShape,
-                    color = if (boostEnabled) accentColor else StudioSurfaceElevated,
-                    border = BorderStroke(
-                        width = 2.dp,
-                        color = if (boostEnabled) accentColor.copy(alpha = 0.85f) else StudioBorder
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = "+${activeProfile.boostPercent}%",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = if (boostEnabled) TextPrimary else TextSecondary
                     )
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.PowerSettingsNew,
-                            contentDescription = if (boostEnabled) {
-                                stringResource(R.string.boost_toggle_on)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = String.format(Locale.US, "+%.1f dB", computedDsp.inputGainDb),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (boostEnabled) accentColor else TextMuted,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "${activeProfile.deviceName} · ${activeProfile.preset.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Refractive Liquid Glass Power Orb with Touch & Glow Halo
+            val orbBorderBrush = Brush.linearGradient(
+                colors = if (boostEnabled) {
+                    listOf(Color.White.copy(alpha = 0.9f), accentColor, accentColor.copy(alpha = 0.5f))
+                } else {
+                    listOf(GlassSpecularBright, Color.White.copy(alpha = 0.14f), GlassSpecularBright)
+                }
+            )
+            Box(
+                modifier = Modifier
+                    .size(86.dp)
+                    .drawBehind {
+                        if (boostEnabled) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        accentColor.copy(alpha = 0.42f),
+                                        accentColor.copy(alpha = 0.12f),
+                                        Color.Transparent
+                                    )
+                                ),
+                                radius = size.minDimension * 0.62f
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(78.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .background(
+                            if (boostEnabled) {
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.42f),
+                                        accentColor,
+                                        accentColor.copy(alpha = 0.72f)
+                                    ),
+                                    center = Offset(28f, 24f),
+                                    radius = 95f
+                                )
                             } else {
-                                stringResource(R.string.boost_toggle_off)
-                            },
-                            modifier = Modifier.size(34.dp),
-                            tint = if (boostEnabled) StudioObsidian else TextPrimary
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.18f),
+                                        Color(0x88131B2B)
+                                    )
+                                )
+                            }
                         )
-                    }
+                        .border(BorderStroke(1.5.dp, orbBorderBrush), CircleShape)
+                        .touchAndGlow(
+                            glowColor = if (boostEnabled) Color.White else accentColor,
+                            cornerRadius = 39.dp,
+                            enablePressScale = true,
+                            glowIntensity = 0.55f
+                        )
+                        .clickable { onToggleBoost(!boostEnabled) }
+                        .testTag("master_boost_toggle"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PowerSettingsNew,
+                        contentDescription = if (boostEnabled) {
+                            stringResource(R.string.boost_toggle_on)
+                        } else {
+                            stringResource(R.string.boost_toggle_off)
+                        },
+                        modifier = Modifier.size(34.dp),
+                        tint = if (boostEnabled) StudioObsidian else TextPrimary
+                    )
                 }
             }
         }
@@ -358,13 +378,12 @@ fun GainControlCard(
     val inCautionZone = boostPercent > DeviceAudioProfile.SAFE_BOOST_MAX
     val sliderColor = if (inCautionZone) AmberCaution else CyanSafe
 
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("gain_control_card"),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(1.dp, StudioBorder)
+        accentTint = if (inCautionZone) AmberCaution else null,
+        accentStrength = 0.14f
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -387,9 +406,10 @@ fun GainControlCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (inCautionZone) AmberCautionContainer else CyanSafeDim
+                LiquidGlassPill(
+                    selected = true,
+                    accentColor = if (inCautionZone) AmberCaution else CyanSafe,
+                    cornerRadius = 9.dp
                 ) {
                     Text(
                         text = if (inCautionZone) "CAUTION 41–60%" else "SAFE 0–40%",
@@ -402,19 +422,50 @@ fun GainControlCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Slider(
-                value = boostPercent.toFloat(),
-                onValueChange = { onBoostChange(it.roundToInt()) },
-                valueRange = 0f..maxRange.toFloat(),
+            val sliderProgress = (boostPercent / maxRange.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("boost_slider"),
-                colors = SliderDefaults.colors(
-                    thumbColor = sliderColor,
-                    activeTrackColor = sliderColor,
-                    inactiveTrackColor = StudioSurfaceHighlight
+                    .clip(RoundedCornerShape(16.dp))
+                    .touchAndGlow(
+                        glowColor = sliderColor,
+                        cornerRadius = 16.dp,
+                        enablePressScale = false,
+                        glowIntensity = 0.38f
+                    )
+                    .drawBehind {
+                        if (sliderProgress > 0.02f) {
+                            val glowX = (size.width * sliderProgress).coerceIn(16.dp.toPx(), size.width - 16.dp.toPx())
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        sliderColor.copy(alpha = 0.30f),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(glowX, size.height / 2f),
+                                    radius = 48.dp.toPx()
+                                ),
+                                center = Offset(glowX, size.height / 2f),
+                                radius = 48.dp.toPx()
+                            )
+                        }
+                    }
+                    .padding(horizontal = 4.dp)
+            ) {
+                Slider(
+                    value = boostPercent.toFloat(),
+                    onValueChange = { onBoostChange(it.roundToInt()) },
+                    valueRange = 0f..maxRange.toFloat(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("boost_slider"),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = sliderColor,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.12f)
+                    )
                 )
-            )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -439,7 +490,6 @@ fun GainControlCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Quick boost preset steps
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -456,20 +506,20 @@ fun GainControlCard(
                     } else {
                         CyanSafe
                     }
-                    Surface(
+                    LiquidGlassPill(
                         onClick = { onBoostChange(step) },
+                        selected = selected,
+                        accentColor = stepAccent,
+                        cornerRadius = 12.dp,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("quick_boost_$step"),
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (selected) stepAccent.copy(alpha = 0.18f) else StudioSurfaceElevated,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) stepAccent else StudioBorder
-                        )
+                            .testTag("quick_boost_$step")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.matchParentSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
                                 text = "+$step%",
                                 style = MaterialTheme.typography.labelMedium,
@@ -482,41 +532,45 @@ fun GainControlCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Caution Mode toggle row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(StudioSurfaceElevated)
-                    .clickable { onCautionModeChange(!cautionModeUnlocked) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            LiquidGlassPill(
+                onClick = { onCautionModeChange(!cautionModeUnlocked) },
+                selected = cautionModeUnlocked,
+                accentColor = AmberCaution,
+                cornerRadius = 14.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.caution_mode_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (cautionModeUnlocked) AmberCaution else TextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.caution_mode_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.caution_mode_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (cautionModeUnlocked) AmberCaution else TextPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.caution_mode_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = cautionModeUnlocked,
+                        onCheckedChange = onCautionModeChange,
+                        modifier = Modifier.testTag("caution_mode_switch"),
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = StudioObsidian,
+                            checkedTrackColor = AmberCaution,
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = StudioSurfaceHighlight
+                        )
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Switch(
-                    checked = cautionModeUnlocked,
-                    onCheckedChange = onCautionModeChange,
-                    modifier = Modifier.testTag("caution_mode_switch"),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = StudioObsidian,
-                        checkedTrackColor = AmberCaution,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = StudioSurfaceHighlight
-                    )
-                )
             }
         }
     }
@@ -545,13 +599,12 @@ fun PeakMeterCard(
         }
     }
 
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("peak_meter_card"),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(1.dp, StudioBorder)
+        accentTint = if (meterState.limiterEngaged) AmberCaution else CyanSafe,
+        accentStrength = if (boostEnabled) 0.10f else 0.03f
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -563,7 +616,7 @@ fun PeakMeterCard(
                     Icon(
                         imageVector = Icons.Outlined.GraphicEq,
                         contentDescription = null,
-                        tint = CyanSafe,
+                        tint = CyanGlow,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -574,13 +627,10 @@ fun PeakMeterCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = when {
-                        !boostEnabled -> StudioSurfaceElevated
-                        meterState.limiterEngaged -> AmberCautionContainer
-                        else -> CyanSafeDim
-                    }
+                LiquidGlassPill(
+                    selected = boostEnabled,
+                    accentColor = if (meterState.limiterEngaged) AmberCaution else EmeraldClean,
+                    cornerRadius = 9.dp
                 ) {
                     Text(
                         text = when {
@@ -605,40 +655,50 @@ fun PeakMeterCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Segmented LED Peak Meter
-            Canvas(
+            // Frosted Glass Well enclosing Segmented LED Peak Meter
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(26.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x70050910))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
             ) {
-                val segments = 28
-                val gap = 4.dp.toPx()
-                val segWidth = (size.width - gap * (segments - 1)) / segments
-                val segHeight = size.height
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(22.dp)
+                ) {
+                    val segments = 28
+                    val gap = 3.5.dp.toPx()
+                    val segWidth = (size.width - gap * (segments - 1)) / segments
+                    val segHeight = size.height
 
-                for (i in 0 until segments) {
-                    val threshold = (i + 1) / segments.toFloat()
-                    val isLit = animatedLevel >= threshold - 0.02f
-                    val isPeakHold = kotlin.math.abs(peakHold - threshold) < (1f / segments) && peakHold > 0.05f
+                    for (i in 0 until segments) {
+                        val threshold = (i + 1) / segments.toFloat()
+                        val isLit = animatedLevel >= threshold - 0.02f
+                        val isPeakHold = kotlin.math.abs(peakHold - threshold) < (1f / segments) &&
+                            peakHold > 0.05f
 
-                    val baseColor = when {
-                        i >= segments - 3 -> CoralAlert // -3 to 0 dBFS ceiling zone
-                        i >= segments - 8 -> AmberCaution // Limiter knee zone
-                        else -> CyanSafe // Clean headroom zone
+                        val baseColor = when {
+                            i >= segments - 3 -> CoralAlert
+                            i >= segments - 8 -> AmberCaution
+                            else -> CyanGlow
+                        }
+
+                        val color = when {
+                            isLit -> baseColor
+                            isPeakHold -> Color.White.copy(alpha = 0.9f)
+                            else -> Color.White.copy(alpha = 0.08f)
+                        }
+
+                        drawRoundRect(
+                            color = color,
+                            topLeft = Offset(x = i * (segWidth + gap), y = 0f),
+                            size = Size(width = segWidth, height = segHeight),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        )
                     }
-
-                    val color = when {
-                        isLit -> baseColor
-                        isPeakHold -> Color.White.copy(alpha = 0.85f)
-                        else -> StudioSurfaceHighlight
-                    }
-
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(x = i * (segWidth + gap), y = 0f),
-                        size = Size(width = segWidth, height = segHeight),
-                        cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-                    )
                 }
             }
 
@@ -656,7 +716,7 @@ fun PeakMeterCard(
                 Text(
                     text = String.format(Locale.US, "HEADROOM %.1f dB", meterState.headroomDb),
                     style = MaterialTheme.typography.labelSmall,
-                    color = CyanSafe
+                    color = CyanGlow
                 )
             }
 
@@ -678,43 +738,40 @@ fun PeakMeterCard(
                     modifier = Modifier.weight(1f)
                 )
 
-                FilledTonalButton(
+                LiquidGlassPill(
                     onClick = onToggleTestAudio,
+                    selected = meterState.isTestTonePlaying,
+                    accentColor = if (meterState.isTestTonePlaying) AmberCaution else CyanSafe,
+                    cornerRadius = 12.dp,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .testTag("test_audio_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (meterState.isTestTonePlaying) {
-                            AmberCautionContainer
-                        } else {
-                            StudioSurfaceElevated
-                        },
-                        contentColor = if (meterState.isTestTonePlaying) {
-                            AmberCaution
-                        } else {
-                            CyanGlow
-                        }
-                    )
+                        .testTag("test_audio_button")
                 ) {
-                    Icon(
-                        imageVector = if (meterState.isTestTonePlaying) {
-                            Icons.Rounded.Stop
-                        } else {
-                            Icons.Rounded.PlayArrow
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (meterState.isTestTonePlaying) {
-                            stringResource(R.string.test_audio_stop)
-                        } else {
-                            stringResource(R.string.test_audio_start)
-                        },
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (meterState.isTestTonePlaying) {
+                                Icons.Rounded.Stop
+                            } else {
+                                Icons.Rounded.PlayArrow
+                            },
+                            contentDescription = null,
+                            tint = if (meterState.isTestTonePlaying) AmberCaution else CyanGlow,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (meterState.isTestTonePlaying) {
+                                stringResource(R.string.test_audio_stop)
+                            } else {
+                                stringResource(R.string.test_audio_start)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (meterState.isTestTonePlaying) AmberCaution else TextPrimary
+                        )
+                    }
                 }
             }
         }
@@ -731,13 +788,12 @@ fun OutputDeviceCard(
     onSelectOutputMode: (OutputMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("output_mode_card"),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(1.dp, StudioBorder)
+        accentTint = SkyDetail,
+        accentStrength = 0.08f
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -761,15 +817,15 @@ fun OutputDeviceCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = StudioSurfaceElevated,
-                    border = BorderStroke(1.dp, StudioBorder)
+                LiquidGlassPill(
+                    selected = !isManualModeOverride,
+                    accentColor = if (isManualModeOverride) AmberCaution else CyanSafe,
+                    cornerRadius = 9.dp
                 ) {
                     Text(
                         text = if (isManualModeOverride) "MANUAL PREVIEW" else "AUTO-PROFILE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isManualModeOverride) AmberCaution else CyanSafe,
+                        color = if (isManualModeOverride) AmberCaution else CyanGlow,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -777,15 +833,15 @@ fun OutputDeviceCard(
 
             if (needsBluetoothPermission) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Surface(
+                LiquidGlassPill(
                     onClick = onRequestBluetoothPermission,
+                    selected = true,
+                    accentColor = CyanSafe,
+                    cornerRadius = 12.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
-                        .testTag("grant_bluetooth_permission_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = CyanSafeDim.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, CyanSafe.copy(alpha = 0.45f))
+                        .testTag("grant_bluetooth_permission_button")
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -820,23 +876,22 @@ fun OutputDeviceCard(
                         OutputMode.WIRED_HEADPHONE -> Icons.Rounded.Headphones
                         OutputMode.TWS_BLUETOOTH -> Icons.Rounded.BluetoothAudio
                     }
-                    Surface(
+                    LiquidGlassPill(
                         onClick = { onSelectOutputMode(mode) },
+                        selected = selected,
+                        accentColor = CyanSafe,
+                        cornerRadius = 14.dp,
                         modifier = Modifier
                             .weight(1f)
                             .height(54.dp)
-                            .testTag("output_mode_${mode.name.lowercase(Locale.US)}"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) CyanSafe.copy(alpha = 0.16f) else StudioSurfaceElevated,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) CyanSafe else StudioBorder
-                        )
+                            .testTag("output_mode_${mode.name.lowercase(Locale.US)}")
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 4.dp)
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(horizontal = 4.dp)
                         ) {
                             Icon(
                                 imageVector = icon,
@@ -866,18 +921,13 @@ fun NoiseReductionCard(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .clickable { onToggle(!enabled) }
             .testTag("noise_reduction_card"),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(
-            1.dp,
-            if (enabled) SkyDetail.copy(alpha = 0.5f) else StudioBorder
-        )
+        accentTint = if (enabled) SkyDetail else null,
+        accentStrength = 0.14f,
+        onClick = { onToggle(!enabled) }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -939,10 +989,10 @@ fun NoiseReductionCard(
 
 @Composable
 private fun FilterBadge(text: String) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = StudioSurfaceElevated,
-        border = BorderStroke(1.dp, SkyDetail.copy(alpha = 0.35f))
+    LiquidGlassPill(
+        selected = true,
+        accentColor = SkyDetail,
+        cornerRadius = 7.dp
     ) {
         Text(
             text = text,
@@ -963,20 +1013,17 @@ fun PresetSelectorCard(
     onSelectPreset: (AudioPreset) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .testTag("preset_selector"),
-        shape = MaterialTheme.shapes.large,
-        color = StudioSurface,
-        border = BorderStroke(1.dp, StudioBorder)
+            .testTag("preset_selector")
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Headphones,
                     contentDescription = null,
-                    tint = CyanSafe,
+                    tint = CyanGlow,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1015,22 +1062,15 @@ fun PresetSelectorCard(
                                 )
                             }
 
-                            Surface(
+                            LiquidGlassPill(
                                 onClick = { onSelectPreset(preset) },
+                                selected = isSelected,
+                                accentColor = CyanSafe,
+                                cornerRadius = 16.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .minimumInteractiveComponentSize()
-                                    .testTag("preset_${preset.name.lowercase(Locale.US)}"),
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) {
-                                    CyanSafe.copy(alpha = 0.14f)
-                                } else {
-                                    StudioSurfaceElevated
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) CyanSafe else StudioBorder
-                                )
+                                    .testTag("preset_${preset.name.lowercase(Locale.US)}")
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Row(
@@ -1047,7 +1087,7 @@ fun PresetSelectorCard(
                                             Icon(
                                                 imageVector = Icons.Rounded.CheckCircle,
                                                 contentDescription = "Selected",
-                                                tint = CyanSafe,
+                                                tint = CyanGlow,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -1055,7 +1095,6 @@ fun PresetSelectorCard(
 
                                     Spacer(modifier = Modifier.height(6.dp))
 
-                                    // Mini 6-band EQ response curve preview
                                     MiniEqCurve(
                                         gains = previewDsp.eqBands.map { it.gainDb },
                                         lineColor = if (isSelected) CyanGlow else TextSecondary,
@@ -1099,7 +1138,7 @@ private fun MiniEqCurve(
     Canvas(modifier = modifier) {
         val midY = size.height / 2f
         drawLine(
-            color = StudioBorder,
+            color = Color.White.copy(alpha = 0.14f),
             start = Offset(0f, midY),
             end = Offset(size.width, midY),
             strokeWidth = 1.dp.toPx()
@@ -1126,16 +1165,12 @@ fun SafetyNoticeCard(
     cautionActive: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("safety_notice_card"),
-        shape = MaterialTheme.shapes.large,
-        color = if (cautionActive) AmberCautionContainer.copy(alpha = 0.5f) else StudioSurface,
-        border = BorderStroke(
-            1.dp,
-            if (cautionActive) AmberCaution.copy(alpha = 0.65f) else StudioBorder
-        )
+        accentTint = if (cautionActive) AmberCaution else CyanSafe,
+        accentStrength = if (cautionActive) 0.18f else 0.06f
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -1148,7 +1183,7 @@ fun SafetyNoticeCard(
                     Icons.Rounded.Shield
                 },
                 contentDescription = null,
-                tint = if (cautionActive) AmberCaution else CyanSafe,
+                tint = if (cautionActive) AmberCaution else CyanGlow,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))

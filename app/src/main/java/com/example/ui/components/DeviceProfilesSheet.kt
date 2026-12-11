@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,15 +24,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,11 +45,7 @@ import com.example.model.OutputMode
 import com.example.ui.theme.AmberCaution
 import com.example.ui.theme.CyanGlow
 import com.example.ui.theme.CyanSafe
-import com.example.ui.theme.CyanSafeDim
-import com.example.ui.theme.StudioBorder
 import com.example.ui.theme.StudioObsidian
-import com.example.ui.theme.StudioSurface
-import com.example.ui.theme.StudioSurfaceElevated
 import com.example.ui.theme.StudioSurfaceHighlight
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
@@ -71,7 +66,7 @@ fun SavedDeviceProfilesSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = StudioSurface,
+        containerColor = Color(0xEC0C1320),
         contentColor = TextPrimary
     ) {
         Column(
@@ -85,7 +80,7 @@ fun SavedDeviceProfilesSheet(
                 Icon(
                     imageVector = Icons.Rounded.Devices,
                     contentDescription = null,
-                    tint = CyanSafe,
+                    tint = CyanGlow,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -106,11 +101,10 @@ fun SavedDeviceProfilesSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (profiles.isEmpty()) {
-                Surface(
+                LiquidGlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = StudioSurfaceElevated,
-                    border = BorderStroke(1.dp, StudioBorder)
+                    cornerRadius = 16.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -143,16 +137,14 @@ fun SavedDeviceProfilesSheet(
                             OutputMode.TWS_BLUETOOTH -> Icons.Rounded.BluetoothAudio
                         }
 
-                        Surface(
+                        LiquidGlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("saved_device_${profile.deviceId}"),
                             shape = RoundedCornerShape(16.dp),
-                            color = StudioSurfaceElevated,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isActive) CyanSafe.copy(alpha = 0.65f) else StudioBorder
-                            )
+                            cornerRadius = 16.dp,
+                            accentTint = if (isActive) CyanSafe else null,
+                            accentStrength = 0.16f
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
@@ -182,9 +174,10 @@ fun SavedDeviceProfilesSheet(
                                                 )
                                                 if (isActive) {
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Surface(
-                                                        shape = RoundedCornerShape(6.dp),
-                                                        color = CyanSafeDim
+                                                    LiquidGlassPill(
+                                                        selected = true,
+                                                        accentColor = CyanSafe,
+                                                        cornerRadius = 6.dp
                                                     ) {
                                                         Text(
                                                             text = "ACTIVE",
@@ -270,7 +263,7 @@ fun SavedDeviceProfilesSheet(
                                             Text(
                                                 text = "Preview",
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = CyanSafe
+                                                color = CyanGlow
                                             )
                                         }
                                     }
