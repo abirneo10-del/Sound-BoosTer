@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">ClearBoost</string>
+    <string name="app_subtitle">Precision Anti-Clipping Audio Enhancer</string>
+    <string name="boost_active">Boost Active</string>
+    <string name="boost_bypassed">Boost Bypassed</string>
+    <string name="boost_toggle_on">Turn Boost Off</string>
+    <string name="boost_toggle_off">Turn Boost On</string>
+    <string name="reset_safe">Reset Safe</string>
+    <string name="caution_mode_label" formatted="false">Caution Mode (+60%)</string>
+    <string name="caution_mode_desc" formatted="false">Unlocks +41% to +60% gain with brickwall limiting</string>
+    <string name="noise_reduction_title">Noise &amp; Hiss Reduction</string>
+    <string name="noise_reduction_desc">Sub-rumble HPF, downward noise gate &amp; 11.5 kHz hiss smoothing</string>
+    <string name="output_mode_title">Output Target</string>
+    <string name="preset_title">DSP Sound Profile</string>
+    <string name="meter_title">Output Level &amp; Limiter Headroom</string>
+    <string name="device_profiles_title">Saved Device Profiles</string>
+    <string name="device_auto_apply">Auto-apply on connect</string>
+    <string name="safety_notice_title">Hearing &amp; Driver Protection</string>
+    <string name="safety_notice_body" formatted="false">Extended listening above +40% boost or high media volume can cause hearing fatigue or micro-speaker stress. ClearBoost keeps peaks below 0 dBFS using multi-band compression and a -1.2 dB brickwall limiter.</string>
+    <string name="caution_warning_body" formatted="false">Caution mode active (+41% to +60%). Keep listening sessions brief and check for ear comfort on TWS or wired drivers.</string>
+    <string name="test_audio_start">Test Clean Audio</string>
+    <string name="test_audio_stop">Stop Test Signal</string>
+    <string name="notification_channel_name">ClearBoost Audio Engine</string>
+    <string name="notification_channel_desc">Keeps anti-clipping sound boost active across media apps</string>
+    <string name="action_turn_off">Turn Off</string>
+    <string name="action_reset_safe">Reset Safe</string>
+</resources>

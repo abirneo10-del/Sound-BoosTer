@@ -1,0 +1,6 @@
+{
+  "name": "ClearBoost",
+  "description": "Clean, distortion-free Android sound booster with anti-clipping DSP, hiss reduction, and automatic per-device audio profiles for speakers, wired headphones, and TWS earbuds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
